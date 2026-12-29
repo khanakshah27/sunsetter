@@ -1,0 +1,68 @@
+"""Command line interface."""
+
+import argparse
+import sqlite3
+import sys
+import uuid
+from pathlib import Path
+
+from . import __version__, config, junit
+from .store import Store
+
+
+class CliError(Exception):
+    pass
+
+
+def collect_reports(paths: list[str]) -> list:
+    """Parse report files, searching directories for XML files."""
+    results = []
+    for raw in paths:
+        path = Path(raw)
+        files = sorted(path.rglob("*.xml")) if path.is_dir() else [path]
+        if not files or not files[0].is_file():
+            raise CliError(f"no report found at {raw}")
+        for file in files:
+            results.extend(junit.parse_file(file))
+    return results
+
+
+def cmd_ingest(args, settings) -> int:
+    results = collect_reports(args.reports)
+    with Store(settings.database) as store:
+        try:
+            count = store.add_run(args.run_key or str(uuid.uuid4()), args.commit, results, args.branch)
+        except sqlite3.IntegrityError:
+            print(f"run {args.run_key} is already recorded")
+            return 0
+        store.prune(settings.keep_runs)
+    print(f"recorded {count} results for {args.commit[:12]}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--config", default="flakewarden.toml")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    ingest = commands.add_parser("ingest", help="record the results of a CI run")
+    ingest.add_argument("reports", nargs="+", help="JUnit XML files or directories")
+    ingest.add_argument("--commit", required=True)
+    ingest.add_argument("--branch", default="")
+    ingest.add_argument("--run-key", help="unique ID so a run is not recorded twice")
+    ingest.set_defaults(func=cmd_ingest)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args, config.load(args.config))
+    except (CliError, ValueError, OSError) as exc:
+        print(f"flakewarden: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
