@@ -25,6 +25,13 @@ class StoreTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 store.add_run("1", "a", [])
 
+    def test_prune_keeps_newest_runs(self):
+        with Store() as store:
+            for key in "123":
+                store.add_run(key, key, [TestResult("t", Outcome.PASSED)])
+            self.assertEqual(store.prune(1), 2)
+            self.assertEqual([r.commit for r in store.records()], ["3"])
+
 
 if __name__ == "__main__":
     unittest.main()

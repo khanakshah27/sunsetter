@@ -105,3 +105,14 @@ class Store:
             Record(row[0], row[1], row[2], Outcome(row[3]), *row[4:])
             for row in self.db.execute(query, args)
         ]
+
+    def prune(self, keep: int) -> int:
+        """Delete all but the newest `keep` runs. Returns the number removed."""
+        if keep < 0:
+            raise ValueError("keep must not be negative")
+        with self.db:
+            cursor = self.db.execute(
+                "DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT ?)",
+                (keep,),
+            )
+        return cursor.rowcount
