@@ -6,6 +6,11 @@ from datetime import date, timedelta
 from pathlib import Path
 
 DEFAULT_DAYS = 14
+MAX_DAYS = 90
+
+
+class QuarantineError(ValueError):
+    """Raised for an unreadable list or an invalid entry."""
 
 
 @dataclass(frozen=True)
@@ -28,16 +33,19 @@ class Quarantine:
         path = Path(path)
         if not path.exists():
             return cls()
-        data = json.loads(path.read_text(encoding="utf-8"))
-        entries = {
-            item["test_id"]: Entry(
-                item["test_id"],
-                item["owner"],
-                item["reason"],
-                date.fromisoformat(item["expires"]),
-            )
-            for item in data["tests"]
-        }
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            entries = {
+                item["test_id"]: Entry(
+                    item["test_id"],
+                    item["owner"],
+                    item["reason"],
+                    date.fromisoformat(item["expires"]),
+                )
+                for item in data["tests"]
+            }
+        except (ValueError, KeyError, TypeError) as exc:
+            raise QuarantineError(f"cannot read {path}: {exc!r}") from exc
         return cls(entries)
 
     def save(self, path: Path) -> None:
@@ -55,6 +63,10 @@ class Quarantine:
         today: date,
         days: int = DEFAULT_DAYS,
     ) -> Entry:
+        if not owner.strip() or not reason.strip():
+            raise QuarantineError("owner and reason are required")
+        if not 0 < days <= MAX_DAYS:
+            raise QuarantineError(f"days must be between 1 and {MAX_DAYS}")
         entry = Entry(test_id, owner, reason, today + timedelta(days=days))
         self.entries[test_id] = entry
         return entry

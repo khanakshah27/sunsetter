@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from flakewarden.quarantine import Quarantine
+from flakewarden.quarantine import Quarantine, QuarantineError
 
 TODAY = date(2026, 1, 1)
 
@@ -25,6 +25,18 @@ class QuarantineTests(unittest.TestCase):
 
     def test_missing_file_is_empty(self):
         self.assertEqual(Quarantine.load(Path("/nonexistent/q.json")).entries, {})
+
+    def test_rejects_invalid_entries(self):
+        for args in (("", "r", 1), ("me", " ", 1), ("me", "r", 0), ("me", "r", 365)):
+            with self.subTest(args=args), self.assertRaises(QuarantineError):
+                Quarantine().add("t", args[0], args[1], TODAY, days=args[2])
+
+    def test_corrupt_file_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "q.json"
+            path.write_text('{"tests": [{}]}')
+            with self.assertRaises(QuarantineError):
+                Quarantine.load(path)
 
 
 if __name__ == "__main__":
