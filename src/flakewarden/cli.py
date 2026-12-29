@@ -1,6 +1,7 @@
 """Command line interface."""
 
 import argparse
+import os
 import sqlite3
 import sys
 import uuid
@@ -65,7 +66,12 @@ def build_report(records, settings) -> Report:
 def cmd_report(args, settings) -> int:
     with Store(settings.database) as store:
         records = store.records(args.branch)
-    sys.stdout.write(FORMATS[args.format](build_report(records, settings)))
+    output = FORMATS[args.format](build_report(records, settings))
+    if args.output:
+        with open(args.output, "a", encoding="utf-8") as handle:
+            handle.write(output)
+    else:
+        sys.stdout.write(output)
     return 0
 
 
@@ -138,6 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report", help="show flaky, broken and slow tests")
     report.add_argument("--format", choices=sorted(FORMATS), default="text")
     report.add_argument("--branch", help="only consider runs from this branch")
+    report.add_argument("--output", default=os.environ.get("FLAKEWARDEN_OUTPUT"), help="append to a file")
     report.set_defaults(func=cmd_report)
     gate = commands.add_parser("gate", help="fail CI on failures that are not quarantined")
     gate.add_argument("reports", nargs="+", help="JUnit XML files or directories")

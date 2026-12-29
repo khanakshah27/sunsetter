@@ -58,6 +58,11 @@ class CliTests(unittest.TestCase):
         Path("empty.xml").write_text("<testsuite/>")
         self.assertEqual(self.run_cli("gate", "empty.xml")[0], 2)
 
+    def test_report_can_append_to_a_file(self):
+        self.ingest("pass.xml", "1")
+        self.run_cli("report", "--format", "markdown", "--output", "summary.md")
+        self.assertIn("2 tests analysed", Path("summary.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
