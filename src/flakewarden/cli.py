@@ -7,11 +7,11 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from . import __version__, config, junit
+from . import __version__, config, junit, owners
 from .clusters import cluster_failures
 from .durations import find_slowdowns
 from .gate import evaluate
-from .quarantine import Quarantine
+from .quarantine import DEFAULT_DAYS, Quarantine
 from .report import FORMATS, Report
 from .scoring import analyze
 from .store import Store
@@ -74,6 +74,38 @@ def cmd_gate(args, settings) -> int:
     return 0 if decision.passed else 1
 
 
+def cmd_quarantine_add(args, settings) -> int:
+    owner = args.owner
+    if not owner:
+        with Store(settings.database) as store:
+            file = next((r.file for r in reversed(store.records()) if r.test_id == args.test_id and r.file), "")
+        owner = owners.owner_for(file, owners.load(Path(".")))
+    if not owner:
+        raise CliError("no owner found in CODEOWNERS; pass --owner")
+    quarantine = Quarantine.load(settings.quarantine_file)
+    entry = quarantine.add(args.test_id, owner, args.reason, date.today(), args.days)
+    quarantine.save(settings.quarantine_file)
+    print(f"quarantined {entry.test_id} until {entry.expires}, owner {entry.owner}")
+    return 0
+
+
+def cmd_quarantine_remove(args, settings) -> int:
+    quarantine = Quarantine.load(settings.quarantine_file)
+    if not quarantine.remove(args.test_id):
+        raise CliError(f"{args.test_id} is not quarantined")
+    quarantine.save(settings.quarantine_file)
+    print(f"released {args.test_id}")
+    return 0
+
+
+def cmd_quarantine_list(args, settings) -> int:
+    today = date.today()
+    for _, entry in sorted(Quarantine.load(settings.quarantine_file).entries.items()):
+        state = "EXPIRED" if entry.is_expired(today) else "until"
+        print(f"{entry.test_id}  {entry.owner}  {state} {entry.expires}  {entry.reason}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -94,6 +126,19 @@ def build_parser() -> argparse.ArgumentParser:
     gate = commands.add_parser("gate", help="fail CI on failures that are not quarantined")
     gate.add_argument("reports", nargs="+", help="JUnit XML files or directories")
     gate.set_defaults(func=cmd_gate)
+
+    quarantine = commands.add_parser("quarantine", help="manage quarantined tests")
+    actions = quarantine.add_subparsers(dest="action", required=True)
+    add = actions.add_parser("add")
+    add.add_argument("test_id")
+    add.add_argument("--reason", required=True)
+    add.add_argument("--owner", help="defaults to the CODEOWNERS match")
+    add.add_argument("--days", type=int, default=DEFAULT_DAYS)
+    add.set_defaults(func=cmd_quarantine_add)
+    remove = actions.add_parser("remove")
+    remove.add_argument("test_id")
+    remove.set_defaults(func=cmd_quarantine_remove)
+    actions.add_parser("list").set_defaults(func=cmd_quarantine_list)
     return parser
 
 
