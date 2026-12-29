@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS runs (
     run_key TEXT NOT NULL UNIQUE,
     commit_sha TEXT NOT NULL,
     branch TEXT NOT NULL DEFAULT '',
+    environment TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS results (
@@ -42,6 +43,7 @@ class Record:
     fingerprint: str
     message: str
     file: str
+    environment: str = ""
 
 
 class Store:
@@ -67,13 +69,15 @@ class Store:
         commit: str,
         results: Iterable[TestResult],
         branch: str = "",
+        environment: str = "",
     ) -> int:
         """Store a run and return the number of results written."""
         now = datetime.now(timezone.utc).isoformat()
         with self.db:
             run_id = self.db.execute(
-                "INSERT INTO runs (run_key, commit_sha, branch, created_at) VALUES (?, ?, ?, ?)",
-                (run_key, commit, branch, now),
+                "INSERT INTO runs (run_key, commit_sha, branch, environment, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (run_key, commit, branch, environment, now),
             ).lastrowid
             rows = [
                 (
@@ -93,7 +97,7 @@ class Store:
     def records(self, branch: str | None = None) -> list[Record]:
         """Return stored attempts, oldest first."""
         query = (
-            "SELECT runs.id, commit_sha, test_id, outcome, duration, fingerprint, message, file "
+            "SELECT runs.id, commit_sha, test_id, outcome, duration, fingerprint, message, file, environment "
             "FROM results JOIN runs ON runs.id = results.run_id"
         )
         args: tuple = ()

@@ -51,16 +51,17 @@ def analyze(records: Iterable[Record]) -> list[TestStats]:
 
 
 def _stats(test_id: str, history: list[Record]) -> TestStats:
-    outcomes: dict[str, set[bool]] = defaultdict(set)
+    outcomes: dict[tuple[str, str], set[bool]] = defaultdict(set)
     for record in history:
-        outcomes[record.commit].add(record.outcome.is_failure)
+        # A test that only fails on one platform is broken there, not flaky.
+        outcomes[record.commit, record.environment].add(record.outcome.is_failure)
     # Passing and failing on the same code is direct evidence of flakiness.
     flaky_commits = sum(1 for seen in outcomes.values() if len(seen) == 2)
     failures = sum(r.outcome.is_failure for r in history)
 
     if flaky_commits:
         verdict = Verdict.FLAKY
-    elif history[-1].outcome.is_failure:
+    elif any(r.outcome.is_failure for r in {r.environment: r for r in history}.values()):
         verdict = Verdict.BROKEN
     else:
         verdict = Verdict.STABLE
