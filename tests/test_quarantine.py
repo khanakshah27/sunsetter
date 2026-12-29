@@ -38,6 +38,13 @@ class QuarantineTests(unittest.TestCase):
             with self.assertRaises(QuarantineError):
                 Quarantine.load(path)
 
+    def test_expiring_excludes_expired_and_distant_entries(self):
+        q = Quarantine()
+        for name, days in (("soon", 2), ("later", 30)):
+            q.add(name, "me", "r", TODAY, days=days)
+        self.assertEqual([e.test_id for e in q.expiring(TODAY)], ["soon"])
+        self.assertEqual(q.expiring(date(2026, 1, 10)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

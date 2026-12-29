@@ -78,5 +78,10 @@ class Quarantine:
     def remove(self, test_id: str) -> bool:
         return self.entries.pop(test_id, None) is not None
 
+    def expiring(self, today: date, within: int = 3) -> list[Entry]:
+        """Entries still valid today that lapse within `within` days."""
+        limit = today + timedelta(days=within)
+        return [e for _, e in sorted(self.entries.items()) if today <= e.expires <= limit]
+
     def expired(self, today: date) -> list[Entry]:
         return [e for _, e in sorted(self.entries.items()) if e.is_expired(today)]
