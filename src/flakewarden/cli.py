@@ -43,6 +43,8 @@ def collect_reports(paths: list[str]) -> list[list]:
 
 
 def cmd_ingest(args, settings) -> int:
+    if not args.commit.strip():
+        raise CliError("--commit must not be empty")
     results = [r for report in collect_reports(args.reports) for r in report]
     with Store(settings.database) as store:
         try:

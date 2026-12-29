@@ -70,6 +70,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("not a database", output)
 
+    def test_blank_commit_is_rejected(self):
+        code, _ = self.run_cli("ingest", str(FIXTURES / "pass.xml"), "--commit", " ")
+        self.assertEqual(code, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
