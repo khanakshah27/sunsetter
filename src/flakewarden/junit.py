@@ -21,16 +21,31 @@ def parse_string(text: str) -> list[TestResult]:
         raise ReportError(f"invalid XML: {exc}") from exc
     if root.tag not in ("testsuites", "testsuite"):
         raise ReportError(f"not a JUnit report: root element is <{root.tag}>")
-    return [r for case in root.iter("testcase") for r in _parse_case(case)]
+    return [r for case, suites in _walk(root) for r in _parse_case(case, suites)]
 
 
 def parse_file(path: Path) -> list[TestResult]:
     return parse_string(Path(path).read_text(encoding="utf-8", errors="replace"))
 
 
-def _parse_case(case: ET.Element) -> list[TestResult]:
+def _walk(node: ET.Element, suites: tuple[str, ...] = ()):
+    """Yield each test case with the names of the suites around it."""
+    if node.tag == "testsuite":
+        suites = (*suites, node.get("name", ""))
+    for child in node:
+        if child.tag == "testcase":
+            yield child, suites
+        else:
+            yield from _walk(child, suites)
+
+
+def _parse_case(case: ET.Element, suites: tuple[str, ...]) -> list[TestResult]:
     name = case.get("name", "")
     classname = case.get("classname", "")
+    # Node's test runner gives every case the classname "test"; only the
+    # enclosing describe() blocks tell same-named tests apart.
+    if classname == "test":
+        classname = " > ".join(s for s in suites if s)
     test_id = f"{classname}::{name}" if classname else name
 
     outcome, message = Outcome.PASSED, ""

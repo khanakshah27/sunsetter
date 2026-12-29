@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from flakewarden.junit import ReportError, parse_string
+from flakewarden.junit import ReportError, parse_file, parse_string
 from flakewarden.model import Outcome
 
 REPORT = """<testsuites><testsuite name="s">
@@ -38,6 +39,13 @@ class ParseTests(unittest.TestCase):
             '<testsuite><testcase name="t"><flakyFailure message="x"/></testcase></testsuite>'
         )
         self.assertEqual([r.outcome for r in results], [Outcome.FAILED, Outcome.PASSED])
+
+    def test_node_tests_with_the_same_name_stay_distinct(self):
+        results = parse_file(Path(__file__).parent / "fixtures" / "node.xml")
+        self.assertEqual(
+            [r.test_id for r in results],
+            ["parser::works", "parser > deep::works", "risk::works", "top level"],
+        )
 
 
 if __name__ == "__main__":

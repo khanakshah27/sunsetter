@@ -1,0 +1,10 @@
+<testsuites>
+  <testsuite name="parser">
+    <testcase name="works" classname="test"/>
+    <testsuite name="deep">
+      <testcase name="works" classname="test"><failure message="1 == 2"/></testcase>
+    </testsuite>
+  </testsuite>
+  <testsuite name="risk"><testcase name="works" classname="test"/></testsuite>
+  <testcase name="top level" classname="test"/>
+</testsuites>
