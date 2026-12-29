@@ -12,6 +12,7 @@ from . import __version__, config, junit, owners
 from .clusters import cluster_failures
 from .durations import find_slowdowns
 from .gate import evaluate
+from .history import timeline
 from .quarantine import DEFAULT_DAYS, Quarantine
 from .release import ready_to_release
 from .report import FORMATS, Report
@@ -74,6 +75,15 @@ def cmd_report(args, settings) -> int:
             handle.write(output)
     else:
         sys.stdout.write(output)
+    return 0
+
+
+def cmd_history(args, settings) -> int:
+    with Store(settings.database) as store:
+        lines = timeline(store.records(), args.test_id, args.limit)
+    if not lines:
+        raise CliError(f"no history for {args.test_id}")
+    print("\n".join(lines))
     return 0
 
 
@@ -148,6 +158,11 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--branch", help="only consider runs from this branch")
     report.add_argument("--output", default=os.environ.get("FLAKEWARDEN_OUTPUT"), help="append to a file")
     report.set_defaults(func=cmd_report)
+    show = commands.add_parser("history", help="show recent attempts of one test")
+    show.add_argument("test_id")
+    show.add_argument("--limit", type=int, default=20)
+    show.set_defaults(func=cmd_history)
+
     gate = commands.add_parser("gate", help="fail CI on failures that are not quarantined")
     gate.add_argument("reports", nargs="+", help="JUnit XML files or directories")
     gate.set_defaults(func=cmd_gate)

@@ -74,6 +74,11 @@ class CliTests(unittest.TestCase):
         code, _ = self.run_cli("ingest", str(FIXTURES / "pass.xml"), "--commit", " ")
         self.assertEqual(code, 2)
 
+    def test_history_shows_attempts(self):
+        self.ingest("fail.xml", "1")
+        self.assertIn("gateway timeout", self.run_cli("history", PAYMENT)[1])
+        self.assertEqual(self.run_cli("history", "nope")[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
