@@ -12,6 +12,7 @@ from .clusters import cluster_failures
 from .durations import find_slowdowns
 from .gate import evaluate
 from .quarantine import DEFAULT_DAYS, Quarantine
+from .release import ready_to_release
 from .report import FORMATS, Report
 from .scoring import analyze
 from .store import Store
@@ -112,6 +113,14 @@ def cmd_quarantine_list(args, settings) -> int:
     return 0
 
 
+def cmd_quarantine_ready(args, settings) -> int:
+    with Store(settings.database) as store:
+        records = store.records()
+    for test_id in ready_to_release(records, Quarantine.load(settings.quarantine_file), args.streak):
+        print(test_id)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -146,6 +155,9 @@ def build_parser() -> argparse.ArgumentParser:
     remove.add_argument("test_id")
     remove.set_defaults(func=cmd_quarantine_remove)
     actions.add_parser("list").set_defaults(func=cmd_quarantine_list)
+    ready = actions.add_parser("ready", help="tests safe to take out of quarantine")
+    ready.add_argument("--streak", type=int, default=20)
+    ready.set_defaults(func=cmd_quarantine_ready)
     return parser
 
 
