@@ -67,7 +67,7 @@ def _parse_case(case: ET.Element, suites: tuple[str, ...]) -> list[TestResult]:
         outcome=outcome,
         duration=_to_float(case.get("time")),
         message=message,
-        file=case.get("file", ""),
+        file=_relative(case.get("file", "")),
     )
 
     # Maven Surefire records retried attempts as child elements. Each one is
@@ -78,6 +78,13 @@ def _parse_case(case: ET.Element, suites: tuple[str, ...]) -> list[TestResult]:
         for node in case.findall(tag)
     ]
     return [*retries, final]
+
+
+def _relative(path: str) -> str:
+    """Make paths inside the CI checkout relative, so CODEOWNERS can match them."""
+    root = os.environ.get("GITHUB_WORKSPACE") or os.getcwd()
+    path, root = path.replace("\\", "/"), root.replace("\\", "/").rstrip("/")
+    return path.removeprefix(root + "/")
 
 
 def _to_float(value: str | None) -> float:

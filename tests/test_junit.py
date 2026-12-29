@@ -1,5 +1,7 @@
+import os
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from flakewarden.junit import ReportError, parse_file, parse_string
 from flakewarden.model import Outcome
@@ -51,6 +53,12 @@ class ParseTests(unittest.TestCase):
         for value in ("nan", "inf", "-1", "x"):
             [result] = parse_string(f'<testsuite><testcase name="t" time="{value}"/></testsuite>')
             self.assertEqual(result.duration, 0.0)
+
+    def test_paths_inside_the_workspace_become_relative(self):
+        report = '<testsuite><testcase name="t" file="/work/repo/tests/a.py"/></testsuite>'
+        with patch.dict(os.environ, {"GITHUB_WORKSPACE": "/work/repo"}):
+            [result] = parse_string(report)
+        self.assertEqual(result.file, "tests/a.py")
 
 
 if __name__ == "__main__":
