@@ -15,7 +15,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v7
       with:
         python-version: "3.12"
 
@@ -24,7 +24,7 @@ runs:
       run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
 
     - name: Restore history
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: .flakewarden
         key: flakewarden-${{ inputs.environment }}-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -44,7 +44,7 @@ runs:
         flakewarden report --format markdown --output "$GITHUB_STEP_SUMMARY"
 
     - name: Save history
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: .flakewarden
         key: flakewarden-${{ inputs.environment }}-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
