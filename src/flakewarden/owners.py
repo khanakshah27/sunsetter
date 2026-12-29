@@ -28,7 +28,7 @@ def owner_for(path: str, rules: list[tuple[str, str]]) -> str | None:
     if not path:
         return None
     for pattern, owner in reversed(rules):
-        if _matches(path.removeprefix("./"), pattern):
+        if _matches(path.replace("\\", "/").removeprefix("./"), pattern):
             return owner
     return None
 

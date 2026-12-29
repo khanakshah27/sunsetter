@@ -18,6 +18,9 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(owner_for("src/x.py", RULES), "@all")
         self.assertIsNone(owner_for("", RULES))
 
+    def test_windows_separators(self):
+        self.assertEqual(owner_for("tests\\api\\test_users.py", RULES), "@api")
+
 
 if __name__ == "__main__":
     unittest.main()
