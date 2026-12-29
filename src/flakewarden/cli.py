@@ -21,21 +21,24 @@ class CliError(Exception):
     pass
 
 
-def collect_reports(paths: list[str]) -> list:
-    """Parse report files, searching directories for XML files."""
-    results = []
+def collect_reports(paths: list[str]) -> list[list]:
+    """Parse report files, searching directories for XML files.
+
+    Returns one list of results per file.
+    """
+    reports = []
     for raw in paths:
         path = Path(raw)
         files = sorted(path.rglob("*.xml")) if path.is_dir() else [path]
         if not files or not files[0].is_file():
             raise CliError(f"no report found at {raw}")
         for file in files:
-            results.extend(junit.parse_file(file))
-    return results
+            reports.append(junit.parse_file(file))
+    return reports
 
 
 def cmd_ingest(args, settings) -> int:
-    results = collect_reports(args.reports)
+    results = [r for report in collect_reports(args.reports) for r in report]
     with Store(settings.database) as store:
         try:
             count = store.add_run(args.run_key or str(uuid.uuid4()), args.commit, results, args.branch)
@@ -63,8 +66,8 @@ def cmd_report(args, settings) -> int:
 
 
 def cmd_gate(args, settings) -> int:
-    results = collect_reports(args.reports)
-    decision = evaluate(results, Quarantine.load(settings.quarantine_file), date.today())
+    reports = collect_reports(args.reports)
+    decision = evaluate(reports, Quarantine.load(settings.quarantine_file), date.today())
     for test_id in decision.quarantined:
         print(f"quarantined: {test_id}")
     for test_id in decision.blocking:
