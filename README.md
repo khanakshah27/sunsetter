@@ -31,10 +31,14 @@ flakewarden report
 flakewarden gate report.xml
 flakewarden quarantine add "pkg.Class::test_name" --reason "race in setup"
 flakewarden quarantine ready
+flakewarden history "pkg.Class::test_name"
 ```
 
 Commit `flakewarden-quarantine.json` so every quarantine goes through review.
-The gate fails once an entry expires.
+The gate fails once an entry expires, and an entry can be renewed only twice.
+
+Reads JUnit XML, including from pytest, Maven Surefire and Node's test runner
+(`node --test --test-reporter=junit`).
 
 Settings are optional, in `flakewarden.toml`: `database`, `quarantine_file`,
 `keep_runs`, `slow_window`, `slow_ratio`, `slow_min_seconds`.
