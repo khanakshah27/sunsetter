@@ -81,6 +81,12 @@ class CliTests(unittest.TestCase):
         self.assertIn("gateway timeout", self.run_cli("history", PAYMENT)[1])
         self.assertEqual(self.run_cli("history", "nope")[0], 2)
 
+    def test_gate_warns_before_an_entry_expires(self):
+        self.run_cli("quarantine", "add", PAYMENT, "--owner", "@pay", "--reason", "r", "--days", "1")
+        code, output = self.run_cli("gate", str(FIXTURES / "pass.xml"))
+        self.assertEqual(code, 0)
+        self.assertIn("expiring soon", output)
+
 
 if __name__ == "__main__":
     unittest.main()

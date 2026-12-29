@@ -96,6 +96,8 @@ def cmd_gate(args, settings) -> int:
         print(f"quarantined: {test_id} (owner {entry.owner}, until {entry.expires}: {entry.reason})")
     for test_id in decision.blocking:
         print(f"FAILED: {test_id}")
+    for entry in quarantine.expiring(date.today()):
+        print(f"expiring soon: {entry.test_id} (owner {entry.owner}, {entry.expires})")
     for entry in decision.expired:
         print(f"EXPIRED: {entry.test_id} (owner {entry.owner}, expired {entry.expires})")
     return 0 if decision.passed else 1
