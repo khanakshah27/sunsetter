@@ -27,8 +27,8 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: .flakewarden
-        key: flakewarden-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: flakewarden-${{ inputs.environment }}-
+        key: flakewarden-${{ inputs.environment }}-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: flakewarden-${{ inputs.environment }}-${{ github.job }}-${{ strategy.job-index }}-
 
     - name: Record and report
       shell: bash
@@ -47,7 +47,7 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: .flakewarden
-        key: flakewarden-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: flakewarden-${{ inputs.environment }}-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: Gate
       shell: bash
