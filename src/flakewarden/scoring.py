@@ -1,5 +1,6 @@
 """Classify tests from their history."""
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -22,7 +23,22 @@ class TestStats:
     attempts: int
     failures: int
     flaky_commits: int
+    score: float
     file: str = ""
+
+
+def wilson_lower_bound(successes: int, total: int, z: float = 1.96) -> float:
+    """Lower bound of the Wilson score interval for a proportion.
+
+    Ranking by this instead of the raw ratio stops a test seen twice from
+    outranking one with a long, well-established flaky record.
+    """
+    if total == 0:
+        return 0.0
+    p = successes / total
+    centre = p + z * z / (2 * total)
+    margin = z * math.sqrt((p * (1 - p) + z * z / (4 * total)) / total)
+    return max(0.0, (centre - margin) / (1 + z * z / total))
 
 
 def analyze(records: Iterable[Record]) -> list[TestStats]:
@@ -30,7 +46,8 @@ def analyze(records: Iterable[Record]) -> list[TestStats]:
     for record in records:
         if record.outcome is not Outcome.SKIPPED:
             by_test[record.test_id].append(record)
-    return [_stats(test_id, history) for test_id, history in sorted(by_test.items())]
+    stats = [_stats(test_id, history) for test_id, history in by_test.items()]
+    return sorted(stats, key=lambda s: (-s.score, s.test_id))
 
 
 def _stats(test_id: str, history: list[Record]) -> TestStats:
@@ -54,5 +71,6 @@ def _stats(test_id: str, history: list[Record]) -> TestStats:
         attempts=len(history),
         failures=failures,
         flaky_commits=flaky_commits,
+        score=wilson_lower_bound(flaky_commits, len(outcomes)),
         file=next((r.file for r in reversed(history) if r.file), ""),
     )

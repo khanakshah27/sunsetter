@@ -1,6 +1,6 @@
 import unittest
 
-from flakewarden.scoring import Verdict, analyze
+from flakewarden.scoring import Verdict, analyze, wilson_lower_bound
 from tests.helpers import history
 
 
@@ -22,6 +22,10 @@ class ScoringTests(unittest.TestCase):
 
     def test_skips_are_ignored(self):
         self.assertEqual(verdict("a:P", "a:S").attempts, 1)
+
+    def test_more_evidence_ranks_higher(self):
+        self.assertGreater(wilson_lower_bound(50, 100), wilson_lower_bound(1, 2))
+        self.assertEqual(wilson_lower_bound(0, 0), 0.0)
 
 
 if __name__ == "__main__":
