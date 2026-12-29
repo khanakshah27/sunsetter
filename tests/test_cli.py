@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from flakewarden.cli import main
 
@@ -92,6 +93,11 @@ class CliTests(unittest.TestCase):
         codes = [self.run_cli(*add)[0] for _ in range(4)]
         self.assertEqual(codes, [0, 0, 0, 2])
         self.assertEqual(self.run_cli(*add, "--force")[0], 0)
+
+    def test_blocking_failures_are_annotated_on_github(self):
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+            _, output = self.run_cli("gate", str(FIXTURES / "fail.xml"))
+        self.assertIn("::error title=shop.Checkout%3A%3Atest_payment::", output)
 
 
 if __name__ == "__main__":

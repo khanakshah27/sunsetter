@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import __version__, config, junit, owners
+from .annotations import annotation
 from .clusters import cluster_failures
 from .durations import find_slowdowns
 from .gate import evaluate
@@ -78,6 +79,10 @@ def cmd_report(args, settings) -> int:
     return 0
 
 
+def _one_line(value: str) -> str:
+    return " ".join(value.splitlines())
+
+
 def cmd_history(args, settings) -> int:
     with Store(settings.database) as store:
         lines = timeline(store.records(), args.test_id, args.limit)
@@ -93,9 +98,12 @@ def cmd_gate(args, settings) -> int:
     quarantine = Quarantine.load(settings.quarantine_file)
     for test_id in decision.quarantined:
         entry = quarantine.entries[test_id]
-        print(f"quarantined: {test_id} (owner {entry.owner}, until {entry.expires}: {entry.reason})")
+        print(f"quarantined: {_one_line(test_id)} (owner {entry.owner}, until {entry.expires}: {entry.reason})")
     for test_id in decision.blocking:
-        print(f"FAILED: {test_id}")
+        # Names come from reports, so never let one begin a line of its own.
+        print(f"FAILED: {_one_line(test_id)}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(annotation("error", test_id, "failed and is not quarantined"))
     for entry in quarantine.expiring(date.today()):
         print(f"expiring soon: {entry.test_id} (owner {entry.owner}, {entry.expires})")
     for entry in decision.expired:
