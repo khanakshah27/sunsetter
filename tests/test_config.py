@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from flakewarden.config import Config, ConfigError, load
+from sunsetter.config import Config, ConfigError, load
 
 
 def load_text(text):

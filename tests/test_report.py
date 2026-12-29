@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from flakewarden.report import Report, to_json, to_markdown, to_text
-from flakewarden.scoring import TestStats, Verdict
+from sunsetter.report import Report, to_json, to_markdown, to_text
+from sunsetter.scoring import TestStats, Verdict
 
 STATS = [TestStats("a|<img>@team", Verdict.FLAKY, 4, 2, 1, 0.2)]
 

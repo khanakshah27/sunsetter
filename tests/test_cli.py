@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from flakewarden.cli import main
+from sunsetter.cli import main
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAYMENT = "shop.Checkout::test_payment"
@@ -67,7 +67,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("2 tests analysed", Path("summary.md").read_text())
 
     def test_corrupt_database_is_reported_without_a_traceback(self):
-        Path("flakewarden.toml").write_text("database = 'bad.db'\n")
+        Path("sunsetter.toml").write_text("database = 'bad.db'\n")
         Path("bad.db").write_text("not a database" * 100)
         code, output = self.run_cli("report")
         self.assertEqual(code, 2)

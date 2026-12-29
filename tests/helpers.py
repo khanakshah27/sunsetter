@@ -1,5 +1,5 @@
-from flakewarden.model import Outcome, TestResult
-from flakewarden.store import Store
+from sunsetter.model import Outcome, TestResult
+from sunsetter.store import Store
 
 
 def history(*runs: str) -> Store:

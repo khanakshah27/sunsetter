@@ -5,10 +5,10 @@ set -euo pipefail
 fixtures="$(cd "$(dirname "$0")/../tests/fixtures" && pwd)"
 cd "$(mktemp -d)"
 
-flakewarden ingest "$fixtures/pass.xml" --commit 1111111
-flakewarden ingest "$fixtures/fail.xml" --commit 1111111
-flakewarden report
+sunsetter ingest "$fixtures/pass.xml" --commit 1111111
+sunsetter ingest "$fixtures/fail.xml" --commit 1111111
+sunsetter report
 
-flakewarden gate "$fixtures/fail.xml" || echo "-> gate blocks the unknown failure"
-flakewarden quarantine add "shop.Checkout::test_payment" --owner "@payments" --reason "gateway timeout"
-flakewarden gate "$fixtures/fail.xml" && echo "-> gate passes while quarantined"
+sunsetter gate "$fixtures/fail.xml" || echo "-> gate blocks the unknown failure"
+sunsetter quarantine add "shop.Checkout::test_payment" --owner "@payments" --reason "gateway timeout"
+sunsetter gate "$fixtures/fail.xml" && echo "-> gate passes while quarantined"

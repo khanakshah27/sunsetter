@@ -1,8 +1,8 @@
 import unittest
 
-from flakewarden.clusters import cluster_failures
-from flakewarden.model import Outcome, TestResult
-from flakewarden.store import Store
+from sunsetter.clusters import cluster_failures
+from sunsetter.model import Outcome, TestResult
+from sunsetter.store import Store
 
 
 class ClusterTests(unittest.TestCase):

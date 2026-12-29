@@ -1,6 +1,6 @@
 import unittest
 
-from flakewarden.fingerprint import fingerprint, normalize
+from sunsetter.fingerprint import fingerprint, normalize
 
 
 class FingerprintTests(unittest.TestCase):

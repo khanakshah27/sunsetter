@@ -40,7 +40,7 @@ def _first_line(message: str, limit: int = 100) -> str:
 
 def to_markdown(report: Report) -> str:
     """Markdown suited to a CI job summary or pull request comment."""
-    lines = ["## flakewarden", "", f"{len(report.stats)} tests analysed."]
+    lines = ["## sunsetter", "", f"{len(report.stats)} tests analysed."]
     for verdict in (Verdict.FLAKY, Verdict.BROKEN):
         found = report.with_verdict(verdict)
         if not found:

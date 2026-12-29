@@ -156,9 +156,9 @@ def cmd_quarantine_ready(args, settings) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
+    parser = argparse.ArgumentParser(prog="sunsetter", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("--config", default="flakewarden.toml")
+    parser.add_argument("--config", default="sunsetter.toml")
     commands = parser.add_subparsers(dest="command", required=True)
 
     ingest = commands.add_parser("ingest", help="record the results of a CI run")
@@ -172,7 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report", help="show flaky, broken and slow tests")
     report.add_argument("--format", choices=sorted(FORMATS), default="text")
     report.add_argument("--branch", help="only consider runs from this branch")
-    report.add_argument("--output", default=os.environ.get("FLAKEWARDEN_OUTPUT"), help="append to a file")
+    report.add_argument("--output", default=os.environ.get("SUNSETTER_OUTPUT"), help="append to a file")
     report.set_defaults(func=cmd_report)
     show = commands.add_parser("history", help="show recent attempts of one test")
     show.add_argument("test_id")
@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args, config.load(args.config))
     except (CliError, ValueError, OSError, sqlite3.DatabaseError) as exc:
-        print(f"flakewarden: {exc}", file=sys.stderr)
+        print(f"sunsetter: {exc}", file=sys.stderr)
         return 2
 
 

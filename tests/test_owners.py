@@ -1,6 +1,6 @@
 import unittest
 
-from flakewarden.owners import owner_for, parse
+from sunsetter.owners import owner_for, parse
 
 RULES = parse("""
 * @all

@@ -1,6 +1,6 @@
 import unittest
 
-from flakewarden.annotations import annotation
+from sunsetter.annotations import annotation
 
 
 class AnnotationTests(unittest.TestCase):

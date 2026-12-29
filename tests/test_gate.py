@@ -1,9 +1,9 @@
 import unittest
 from datetime import date
 
-from flakewarden.gate import evaluate
-from flakewarden.model import Outcome, TestResult
-from flakewarden.quarantine import Quarantine
+from sunsetter.gate import evaluate
+from sunsetter.model import Outcome, TestResult
+from sunsetter.quarantine import Quarantine
 
 TODAY = date(2026, 1, 1)
 FAIL = TestResult("t", Outcome.FAILED)

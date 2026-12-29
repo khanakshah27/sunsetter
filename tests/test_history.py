@@ -1,6 +1,6 @@
 import unittest
 
-from flakewarden.history import timeline
+from sunsetter.history import timeline
 from tests.helpers import history
 
 

@@ -1,8 +1,8 @@
 import unittest
 
-from flakewarden.model import Outcome, TestResult
-from flakewarden.scoring import Verdict, analyze, wilson_lower_bound
-from flakewarden.store import Store
+from sunsetter.model import Outcome, TestResult
+from sunsetter.scoring import Verdict, analyze, wilson_lower_bound
+from sunsetter.store import Store
 from tests.helpers import history
 
 

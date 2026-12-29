@@ -1,8 +1,8 @@
 import unittest
 from datetime import date
 
-from flakewarden.quarantine import Quarantine
-from flakewarden.release import ready_to_release
+from sunsetter.quarantine import Quarantine
+from sunsetter.release import ready_to_release
 from tests.helpers import history
 
 

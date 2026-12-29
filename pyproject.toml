@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "flakewarden"
+name = "sunsetter"
 version = "0.2.0"
 description = "Find flaky tests from CI history and quarantine them with an expiry date."
 readme = "README.md"
@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
-flakewarden = "flakewarden.cli:main"
+sunsetter = "sunsetter.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

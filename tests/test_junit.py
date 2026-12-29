@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from flakewarden.junit import ReportError, parse_file, parse_string
-from flakewarden.model import Outcome
+from sunsetter.junit import ReportError, parse_file, parse_string
+from sunsetter.model import Outcome
 
 REPORT = """<testsuites><testsuite name="s">
   <testcase classname="a.B" name="ok" time="0.5"/>

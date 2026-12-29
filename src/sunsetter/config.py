@@ -1,4 +1,4 @@
-"""Optional settings read from flakewarden.toml."""
+"""Optional settings read from sunsetter.toml."""
 
 import tomllib
 from dataclasses import dataclass, fields
@@ -11,8 +11,8 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Config:
-    database: str = ".flakewarden/history.db"
-    quarantine_file: str = "flakewarden-quarantine.json"
+    database: str = ".sunsetter/history.db"
+    quarantine_file: str = "sunsetter-quarantine.json"
     keep_runs: int = 500
     slow_window: int = 5
     slow_ratio: float = 2.0

@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from flakewarden.quarantine import Quarantine, QuarantineError
+from sunsetter.quarantine import Quarantine, QuarantineError
 
 TODAY = date(2026, 1, 1)
 

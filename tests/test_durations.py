@@ -1,8 +1,8 @@
 import unittest
 
-from flakewarden.durations import find_slowdowns
-from flakewarden.model import Outcome, TestResult
-from flakewarden.store import Store
+from sunsetter.durations import find_slowdowns
+from sunsetter.model import Outcome, TestResult
+from sunsetter.store import Store
 
 
 def timed(*durations):
