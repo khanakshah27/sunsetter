@@ -87,6 +87,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("expiring soon", output)
 
+    def test_force_renews_past_the_limit(self):
+        add = ("quarantine", "add", PAYMENT, "--owner", "@pay", "--reason", "r")
+        codes = [self.run_cli(*add)[0] for _ in range(4)]
+        self.assertEqual(codes, [0, 0, 0, 2])
+        self.assertEqual(self.run_cli(*add, "--force")[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

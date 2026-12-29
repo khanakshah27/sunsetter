@@ -112,7 +112,7 @@ def cmd_quarantine_add(args, settings) -> int:
     if not owner:
         raise CliError("no owner found in CODEOWNERS; pass --owner")
     quarantine = Quarantine.load(settings.quarantine_file)
-    entry = quarantine.add(args.test_id, owner, args.reason, date.today(), args.days)
+    entry = quarantine.add(args.test_id, owner, args.reason, date.today(), args.days, args.force)
     quarantine.save(settings.quarantine_file)
     print(f"quarantined {entry.test_id} until {entry.expires}, owner {entry.owner}")
     return 0
@@ -178,6 +178,7 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--reason", required=True)
     add.add_argument("--owner", help="defaults to the CODEOWNERS match")
     add.add_argument("--days", type=int, default=DEFAULT_DAYS)
+    add.add_argument("--force", action="store_true", help="renew past the limit")
     add.set_defaults(func=cmd_quarantine_add)
     remove = actions.add_parser("remove")
     remove.add_argument("test_id")
