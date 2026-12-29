@@ -53,7 +53,11 @@ class Quarantine:
             {**asdict(e), "expires": e.expires.isoformat()}
             for _, e in sorted(self.entries.items())
         ]
-        Path(path).write_text(json.dumps({"tests": tests}, indent=2) + "\n", encoding="utf-8")
+        path = Path(path)
+        # Write then rename, so an interrupted job cannot leave a half-written list.
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(json.dumps({"tests": tests}, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(path)
 
     def add(
         self,
