@@ -45,6 +45,14 @@ class QuarantineTests(unittest.TestCase):
         self.assertEqual([e.test_id for e in q.expiring(TODAY)], ["soon"])
         self.assertEqual(q.expiring(date(2026, 1, 10)), [])
 
+    def test_renewals_are_limited_unless_forced(self):
+        q = Quarantine()
+        for _ in range(3):
+            q.add("t", "me", "r", TODAY)
+        with self.assertRaises(QuarantineError):
+            q.add("t", "me", "r", TODAY)
+        self.assertEqual(q.add("t", "me", "r", TODAY, force=True).renewals, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

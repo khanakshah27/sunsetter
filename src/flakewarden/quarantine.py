@@ -7,6 +7,7 @@ from pathlib import Path
 
 DEFAULT_DAYS = 14
 MAX_DAYS = 90
+MAX_RENEWALS = 2
 
 
 class QuarantineError(ValueError):
@@ -19,6 +20,7 @@ class Entry:
     owner: str
     reason: str
     expires: date
+    renewals: int = 0
 
     def is_expired(self, today: date) -> bool:
         return today > self.expires
@@ -41,6 +43,7 @@ class Quarantine:
                     item["owner"],
                     item["reason"],
                     date.fromisoformat(item["expires"]),
+                    int(item.get("renewals", 0)),
                 )
                 for item in data["tests"]
             }
@@ -66,12 +69,20 @@ class Quarantine:
         reason: str,
         today: date,
         days: int = DEFAULT_DAYS,
+        force: bool = False,
     ) -> Entry:
         if not owner.strip() or not reason.strip():
             raise QuarantineError("owner and reason are required")
         if not 0 < days <= MAX_DAYS:
             raise QuarantineError(f"days must be between 1 and {MAX_DAYS}")
-        entry = Entry(test_id, owner, reason, today + timedelta(days=days))
+        previous = self.entries.get(test_id)
+        renewals = previous.renewals + 1 if previous else 0
+        # Endless renewal is how a quarantine turns into a deleted test.
+        if renewals > MAX_RENEWALS and not force:
+            raise QuarantineError(
+                f"{test_id} was already renewed {MAX_RENEWALS} times; fix it or use --force"
+            )
+        entry = Entry(test_id, owner, reason, today + timedelta(days=days), renewals)
         self.entries[test_id] = entry
         return entry
 
