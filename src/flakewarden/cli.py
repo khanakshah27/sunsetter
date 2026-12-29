@@ -7,6 +7,10 @@ import uuid
 from pathlib import Path
 
 from . import __version__, config, junit
+from .clusters import cluster_failures
+from .durations import find_slowdowns
+from .report import FORMATS, Report
+from .scoring import analyze
 from .store import Store
 
 
@@ -40,6 +44,21 @@ def cmd_ingest(args, settings) -> int:
     return 0
 
 
+def build_report(records, settings) -> Report:
+    return Report(
+        analyze(records),
+        cluster_failures(records),
+        find_slowdowns(records, settings.slow_window, settings.slow_ratio, settings.slow_min_seconds),
+    )
+
+
+def cmd_report(args, settings) -> int:
+    with Store(settings.database) as store:
+        records = store.records(args.branch)
+    sys.stdout.write(FORMATS[args.format](build_report(records, settings)))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -52,6 +71,11 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--branch", default="")
     ingest.add_argument("--run-key", help="unique ID so a run is not recorded twice")
     ingest.set_defaults(func=cmd_ingest)
+
+    report = commands.add_parser("report", help="show flaky, broken and slow tests")
+    report.add_argument("--format", choices=sorted(FORMATS), default="text")
+    report.add_argument("--branch", help="only consider runs from this branch")
+    report.set_defaults(func=cmd_report)
     return parser
 
 
