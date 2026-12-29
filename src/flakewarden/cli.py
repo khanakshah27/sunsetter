@@ -44,7 +44,7 @@ def cmd_ingest(args, settings) -> int:
     results = [r for report in collect_reports(args.reports) for r in report]
     with Store(settings.database) as store:
         try:
-            count = store.add_run(args.run_key or str(uuid.uuid4()), args.commit, results, args.branch)
+            count = store.add_run(args.run_key or str(uuid.uuid4()), args.commit, results, args.branch, args.environment)
         except sqlite3.IntegrityError:
             print(f"run {args.run_key} is already recorded")
             return 0
@@ -122,6 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("reports", nargs="+", help="JUnit XML files or directories")
     ingest.add_argument("--commit", required=True)
     ingest.add_argument("--branch", default="")
+    ingest.add_argument("--environment", default="", help="e.g. linux-py3.12")
     ingest.add_argument("--run-key", help="unique ID so a run is not recorded twice")
     ingest.set_defaults(func=cmd_ingest)
 
