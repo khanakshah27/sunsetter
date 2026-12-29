@@ -1,7 +1,8 @@
 """Render analysis results."""
 
+import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from .clusters import Cluster
 from .durations import Slowdown
@@ -60,3 +61,17 @@ def _cell(value: str) -> str:
     for char, replacement in (("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("|", "\\|"), ("@", "&#64;"), ("[", "&#91;")):
         value = value.replace(char, replacement)
     return " ".join(value.split())
+
+
+def to_json(report: Report) -> str:
+    return json.dumps(
+        {
+            "tests": [asdict(s) for s in report.stats],
+            "clusters": [asdict(c) for c in report.clusters],
+            "slowdowns": [asdict(s) for s in report.slowdowns],
+        },
+        indent=2,
+    ) + "\n"
+
+
+FORMATS = {"text": to_text, "markdown": to_markdown, "json": to_json}
