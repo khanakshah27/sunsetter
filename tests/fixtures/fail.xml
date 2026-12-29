@@ -1,0 +1,6 @@
+<testsuite name="checkout">
+  <testcase classname="shop.Checkout" name="test_total" time="0.1" file="tests/test_checkout.py"/>
+  <testcase classname="shop.Checkout" name="test_payment" time="5.0" file="tests/test_checkout.py">
+    <failure message="gateway timeout after 5000ms"/>
+  </testcase>
+</testsuite>

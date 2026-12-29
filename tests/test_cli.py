@@ -1,0 +1,59 @@
+import contextlib
+import io
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from flakewarden.cli import main
+
+FIXTURES = Path(__file__).parent / "fixtures"
+PAYMENT = "shop.Checkout::test_payment"
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main(list(args))
+        return code, out.getvalue()
+
+    def ingest(self, fixture, key):
+        return self.run_cli("ingest", str(FIXTURES / fixture), "--commit", "abc", "--run-key", key)
+
+    def test_flaky_test_is_reported_then_quarantined(self):
+        self.ingest("fail.xml", "1")
+        self.ingest("pass.xml", "2")
+        self.assertIn(f"FLAKY (1)\n  {PAYMENT}", self.run_cli("report")[1])
+
+        report = str(FIXTURES / "fail.xml")
+        self.assertEqual(self.run_cli("gate", report)[0], 1)
+        self.run_cli("quarantine", "add", PAYMENT, "--owner", "@pay", "--reason", "slow gateway")
+        self.assertEqual(self.run_cli("gate", report)[0], 0)
+        self.assertIn("@pay", self.run_cli("quarantine", "list")[1])
+        self.assertEqual(self.run_cli("quarantine", "remove", PAYMENT)[0], 0)
+
+    def test_owner_comes_from_codeowners(self):
+        Path("CODEOWNERS").write_text("tests/ @qa\n")
+        self.ingest("fail.xml", "1")
+        _, output = self.run_cli("quarantine", "add", PAYMENT, "--reason", "r")
+        self.assertIn("owner @qa", output)
+
+    def test_repeated_run_key_is_ignored(self):
+        self.ingest("pass.xml", "1")
+        code, output = self.ingest("pass.xml", "1")
+        self.assertEqual(code, 0)
+        self.assertIn("already recorded", output)
+
+    def test_missing_report_is_a_usage_error(self):
+        self.assertEqual(self.run_cli("gate", "nope.xml")[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
