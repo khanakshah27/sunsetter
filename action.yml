@@ -1,0 +1,56 @@
+name: flakewarden
+description: Track flaky tests and block CI only on failures that are not quarantined.
+branding:
+  icon: shield
+  color: yellow
+
+inputs:
+  reports:
+    description: JUnit XML files or directories, space separated.
+    required: true
+  environment:
+    description: Label for this platform or matrix entry.
+    default: ${{ runner.os }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install flakewarden
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+
+    - name: Restore history
+      uses: actions/cache/restore@v4
+      with:
+        path: .flakewarden
+        key: flakewarden-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: flakewarden-${{ inputs.environment }}-
+
+    - name: Record and report
+      shell: bash
+      env:
+        REPORTS: ${{ inputs.reports }}
+        LABEL: ${{ inputs.environment }}
+        COMMIT: ${{ github.sha }}
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+        RUN_KEY: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index }}
+      run: |
+        flakewarden ingest $REPORTS --commit "$COMMIT" --branch "$BRANCH" \
+          --environment "$LABEL" --run-key "$RUN_KEY"
+        flakewarden report --format markdown --output "$GITHUB_STEP_SUMMARY"
+
+    - name: Save history
+      uses: actions/cache/save@v4
+      with:
+        path: .flakewarden
+        key: flakewarden-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Gate
+      shell: bash
+      env:
+        REPORTS: ${{ inputs.reports }}
+      run: flakewarden gate $REPORTS
