@@ -4,11 +4,14 @@ import argparse
 import sqlite3
 import sys
 import uuid
+from datetime import date
 from pathlib import Path
 
 from . import __version__, config, junit
 from .clusters import cluster_failures
 from .durations import find_slowdowns
+from .gate import evaluate
+from .quarantine import Quarantine
 from .report import FORMATS, Report
 from .scoring import analyze
 from .store import Store
@@ -59,6 +62,18 @@ def cmd_report(args, settings) -> int:
     return 0
 
 
+def cmd_gate(args, settings) -> int:
+    results = collect_reports(args.reports)
+    decision = evaluate(results, Quarantine.load(settings.quarantine_file), date.today())
+    for test_id in decision.quarantined:
+        print(f"quarantined: {test_id}")
+    for test_id in decision.blocking:
+        print(f"FAILED: {test_id}")
+    for entry in decision.expired:
+        print(f"EXPIRED: {entry.test_id} (owner {entry.owner}, expired {entry.expires})")
+    return 0 if decision.passed else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="flakewarden", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -76,6 +91,9 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--format", choices=sorted(FORMATS), default="text")
     report.add_argument("--branch", help="only consider runs from this branch")
     report.set_defaults(func=cmd_report)
+    gate = commands.add_parser("gate", help="fail CI on failures that are not quarantined")
+    gate.add_argument("reports", nargs="+", help="JUnit XML files or directories")
+    gate.set_defaults(func=cmd_gate)
     return parser
 
 
