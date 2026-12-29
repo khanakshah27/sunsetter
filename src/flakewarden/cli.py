@@ -34,6 +34,9 @@ def collect_reports(paths: list[str]) -> list[list]:
             raise CliError(f"no report found at {raw}")
         for file in files:
             reports.append(junit.parse_file(file))
+    # A crashed test runner can leave an empty report, which must not look green.
+    if not any(reports):
+        raise CliError("reports contain no test cases")
     return reports
 
 

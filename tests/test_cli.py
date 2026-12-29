@@ -54,6 +54,10 @@ class CliTests(unittest.TestCase):
     def test_missing_report_is_a_usage_error(self):
         self.assertEqual(self.run_cli("gate", "nope.xml")[0], 2)
 
+    def test_empty_report_does_not_pass_the_gate(self):
+        Path("empty.xml").write_text("<testsuite/>")
+        self.assertEqual(self.run_cli("gate", "empty.xml")[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
