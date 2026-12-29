@@ -35,3 +35,28 @@ def to_text(report: Report) -> str:
 
 def _first_line(message: str, limit: int = 100) -> str:
     return (message.strip().splitlines() or [""])[0][:limit]
+
+
+def to_markdown(report: Report) -> str:
+    """Markdown suited to a CI job summary or pull request comment."""
+    lines = ["## flakewarden", "", f"{len(report.stats)} tests analysed."]
+    for verdict in (Verdict.FLAKY, Verdict.BROKEN):
+        found = report.with_verdict(verdict)
+        if not found:
+            continue
+        lines += ["", f"### {verdict.value.title()} tests", "", "| Test | Failed | Attempts |", "|---|---|---|"]
+        lines += [f"| {_cell(s.test_id)} | {s.failures} | {s.attempts} |" for s in found]
+    if report.clusters:
+        lines += ["", "### Shared failures", "", "| Tests | Message |", "|---|---|"]
+        lines += [f"| {len(c.tests)} | {_cell(_first_line(c.sample))} |" for c in report.clusters]
+    if report.slowdowns:
+        lines += ["", "### Slower tests", "", "| Test | Before | After |", "|---|---|---|"]
+        lines += [f"| {_cell(s.test_id)} | {s.before:.2f}s | {s.after:.2f}s |" for s in report.slowdowns]
+    return "\n".join(lines) + "\n"
+
+
+def _cell(value: str) -> str:
+    # Test names and messages are attacker-controlled in pull requests.
+    for char, replacement in (("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("|", "\\|"), ("@", "&#64;"), ("[", "&#91;")):
+        value = value.replace(char, replacement)
+    return " ".join(value.split())
