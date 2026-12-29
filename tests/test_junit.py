@@ -47,6 +47,11 @@ class ParseTests(unittest.TestCase):
             ["parser::works", "parser > deep::works", "risk::works", "top level"],
         )
 
+    def test_nonsense_durations_become_zero(self):
+        for value in ("nan", "inf", "-1", "x"):
+            [result] = parse_string(f'<testsuite><testcase name="t" time="{value}"/></testsuite>')
+            self.assertEqual(result.duration, 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

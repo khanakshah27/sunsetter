@@ -1,5 +1,7 @@
 """Parser for JUnit-style XML reports."""
 
+import math
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -80,6 +82,8 @@ def _parse_case(case: ET.Element, suites: tuple[str, ...]) -> list[TestResult]:
 
 def _to_float(value: str | None) -> float:
     try:
-        return float((value or "0").replace(",", ""))
+        number = float((value or "0").replace(",", ""))
     except ValueError:
         return 0.0
+    # NaN or infinity would poison every median computed later.
+    return number if math.isfinite(number) and number > 0 else 0.0
