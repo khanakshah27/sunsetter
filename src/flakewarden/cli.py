@@ -90,8 +90,10 @@ def cmd_history(args, settings) -> int:
 def cmd_gate(args, settings) -> int:
     reports = collect_reports(args.reports)
     decision = evaluate(reports, Quarantine.load(settings.quarantine_file), date.today())
+    quarantine = Quarantine.load(settings.quarantine_file)
     for test_id in decision.quarantined:
-        print(f"quarantined: {test_id}")
+        entry = quarantine.entries[test_id]
+        print(f"quarantined: {test_id} (owner {entry.owner}, until {entry.expires}: {entry.reason})")
     for test_id in decision.blocking:
         print(f"FAILED: {test_id}")
     for entry in decision.expired:

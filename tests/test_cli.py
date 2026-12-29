@@ -35,7 +35,9 @@ class CliTests(unittest.TestCase):
         report = str(FIXTURES / "fail.xml")
         self.assertEqual(self.run_cli("gate", report)[0], 1)
         self.run_cli("quarantine", "add", PAYMENT, "--owner", "@pay", "--reason", "slow gateway")
-        self.assertEqual(self.run_cli("gate", report)[0], 0)
+        code, output = self.run_cli("gate", report)
+        self.assertEqual(code, 0)
+        self.assertIn("owner @pay", output)
         self.assertIn("@pay", self.run_cli("quarantine", "list")[1])
         self.assertEqual(self.run_cli("quarantine", "remove", PAYMENT)[0], 0)
 
