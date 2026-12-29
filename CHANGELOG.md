@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Renamed from flakewarden to sunsetter. The command, settings file
+  (`sunsetter.toml`), quarantine file and history folder follow the new name.
+
 ## 0.2.0
 
 - Fix same-named Node tests being merged into one
