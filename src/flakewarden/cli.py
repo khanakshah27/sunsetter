@@ -119,6 +119,10 @@ def cmd_quarantine_add(args, settings) -> int:
         owner = owners.owner_for(file, owners.load(Path(".")))
     if not owner:
         raise CliError("no owner found in CODEOWNERS; pass --owner")
+    if Path(settings.database).exists():
+        with Store(settings.database) as store:
+            if not any(r.test_id == args.test_id for r in store.records()):
+                print(f"warning: no recorded history for {args.test_id}", file=sys.stderr)
     quarantine = Quarantine.load(settings.quarantine_file)
     entry = quarantine.add(args.test_id, owner, args.reason, date.today(), args.days, args.force)
     quarantine.save(settings.quarantine_file)

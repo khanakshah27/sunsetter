@@ -99,6 +99,11 @@ class CliTests(unittest.TestCase):
             _, output = self.run_cli("gate", str(FIXTURES / "fail.xml"))
         self.assertIn("::error title=shop.Checkout%3A%3Atest_payment::", output)
 
+    def test_quarantining_an_unknown_test_warns(self):
+        self.ingest("pass.xml", "1")
+        _, output = self.run_cli("quarantine", "add", "typo", "--owner", "@a", "--reason", "r")
+        self.assertIn("no recorded history", output)
+
 
 if __name__ == "__main__":
     unittest.main()
