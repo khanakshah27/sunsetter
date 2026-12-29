@@ -45,15 +45,22 @@ def _parse_case(case: ET.Element) -> list[TestResult]:
             message = node.get("message") or (node.text or "").strip()
             break
 
-    return [
-        TestResult(
-            test_id=test_id,
-            outcome=outcome,
-            duration=_to_float(case.get("time")),
-            message=message,
-            file=case.get("file", ""),
-        )
+    final = TestResult(
+        test_id=test_id,
+        outcome=outcome,
+        duration=_to_float(case.get("time")),
+        message=message,
+        file=case.get("file", ""),
+    )
+
+    # Maven Surefire records retried attempts as child elements. Each one is
+    # an extra failed attempt that would otherwise be hidden by a final pass.
+    retries = [
+        TestResult(test_id, Outcome.FAILED, 0.0, node.get("message", ""), final.file)
+        for tag in ("flakyFailure", "flakyError", "rerunFailure", "rerunError")
+        for node in case.findall(tag)
     ]
+    return [*retries, final]
 
 
 def _to_float(value: str | None) -> float:

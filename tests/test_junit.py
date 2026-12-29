@@ -33,6 +33,12 @@ class ParseTests(unittest.TestCase):
         with self.assertRaises(ReportError):
             parse_string('<!DOCTYPE x [<!ENTITY a "b">]><testsuite/>')
 
+    def test_surefire_retry_counts_as_failed_attempt(self):
+        results = parse_string(
+            '<testsuite><testcase name="t"><flakyFailure message="x"/></testcase></testsuite>'
+        )
+        self.assertEqual([r.outcome for r in results], [Outcome.FAILED, Outcome.PASSED])
+
 
 if __name__ == "__main__":
     unittest.main()
