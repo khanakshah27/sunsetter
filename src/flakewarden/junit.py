@@ -11,6 +11,10 @@ class ReportError(ValueError):
 
 
 def parse_string(text: str) -> list[TestResult]:
+    # Reports can come from untrusted pull requests; refuse DTDs so entity
+    # expansion attacks never reach the XML parser.
+    if "<!DOCTYPE" in text:
+        raise ReportError("DOCTYPE declarations are not allowed")
     try:
         root = ET.fromstring(text)
     except ET.ParseError as exc:

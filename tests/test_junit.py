@@ -29,6 +29,10 @@ class ParseTests(unittest.TestCase):
         with self.assertRaises(ReportError):
             parse_string("<html/>")
 
+    def test_rejects_doctype(self):
+        with self.assertRaises(ReportError):
+            parse_string('<!DOCTYPE x [<!ENTITY a "b">]><testsuite/>')
+
 
 if __name__ == "__main__":
     unittest.main()
