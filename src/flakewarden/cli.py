@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args, config.load(args.config))
-    except (CliError, ValueError, OSError) as exc:
+    except (CliError, ValueError, OSError, sqlite3.DatabaseError) as exc:
         print(f"flakewarden: {exc}", file=sys.stderr)
         return 2
 

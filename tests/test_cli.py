@@ -63,6 +63,13 @@ class CliTests(unittest.TestCase):
         self.run_cli("report", "--format", "markdown", "--output", "summary.md")
         self.assertIn("2 tests analysed", Path("summary.md").read_text())
 
+    def test_corrupt_database_is_reported_without_a_traceback(self):
+        Path("flakewarden.toml").write_text("database = 'bad.db'\n")
+        Path("bad.db").write_text("not a database" * 100)
+        code, output = self.run_cli("report")
+        self.assertEqual(code, 2)
+        self.assertIn("not a database", output)
+
 
 if __name__ == "__main__":
     unittest.main()
